@@ -2,6 +2,61 @@
 
 All notable changes to Nucleus will be documented in this file.
 
+## [1.5.1] - 2026-12-10
+
+### Fixes
+- **Service Hub rendered unstyled.** The page emitted `.hub-*` markup (cards,
+  pills, meta rows) with no CSS behind those classes, so it collapsed into raw
+  text with oversized headings. It now ships scoped `.svc-*` styles: stat
+  tiles, live search, a Running/Stopped filter, a responsive card grid grouped
+  by status, vhost/port chips and a skeleton loading state. Theme `h1`/`h3` are
+  pinned with `!important`, so page headings override them explicitly.
+- **Save path hardened.** The form converts its fields to the JSON body
+  `api/service_hub.php?action=save` expects, carries the CSRF token, and now
+  refuses to submit without a name and port.
+- Stopped services no longer offer an "Open" action that leads to a dead port.
+
+### Verified
+Search and the status filter narrow the grid; add → save → delete round trip
+leaves the registry unchanged; no console errors.
+
+## [1.5.0] - 2026-12-10
+
+The web root had two programs deciding which vhosts exist. This release gives
+the host layer a single owner.
+
+### Platform
+- **One owner for `sites-enabled`.** `scripts/nucleus-sync-hosts.sh` publishes
+  and enables engine vhosts from the heal catalogue and the services registry,
+  alongside the project and sub-domain vhosts it already generated. The heal
+  job no longer runs `a2ensite` or writes hosts entries — it keeps modules, CA
+  trust and the explicit `purge_vhosts.txt` teardown. Before this, the
+  15-minute sync pruned engine vhosts and the 3-minute heal re-enabled them, so
+  hosts briefly vanished every cycle.
+- **Apache reloads only when the configuration changed.** The heal job used to
+  reload on every run (~480/day), re-parsing every vhost each time and burying
+  real certificate warnings. It now fingerprints `/etc/hosts` +
+  `sites-enabled` and reloads only on a difference.
+- **Project sub-domains.** `PROJECT_SUBDOMAINS` maps `<host>|<project>|<subdir>`
+  to hosts entries, HTTP redirects and HTTPS vhosts, so one project can serve
+  several hostnames from subdirectories (needed by apps that reference absolute
+  `/assets/…` paths). Vhosts also `IncludeOptional` a per-domain
+  `/etc/apache2/conf-available/<domain>.vhost-extra.conf` for reverse proxies
+  and headers that a re-sync must not clobber.
+
+### Fixes
+- **Certificate SAN drift.** A `*.local` wildcard matches one label only, so
+  multi-label hosts failed hostname verification while `curl -k` hid it. New
+  `scripts/nucleus-ssl-refresh.sh` compares every `ServerName` in
+  `sites-enabled` against the certificate, reports what is missing, and can
+  re-issue it through the same mkcert CA (`--apply`) before reloading Apache.
+
+### Tooling
+- Host tooling is path-configurable: `NUCLEUS_WEBROOT`, `NUCLEUS_SSL_CERT`,
+  `NUCLEUS_SSL_KEY`, `NUCLEUS_SSL_DIR`, `NUCLEUS_HOSTS_FILE`,
+  `NUCLEUS_VHOSTS_DIR`, `NUCLEUS_DOMAIN_SUFFIX`, `NUCLEUS_VHOST_CATALOG` and
+  `NUCLEUS_SUBDOMAINS_CONF`, each falling back to this workstation's layout.
+
 ## [1.4.1] - 2026-11-10
 
 - README: upstream header banner and dashboard screenshot restored after the
