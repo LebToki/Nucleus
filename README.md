@@ -428,6 +428,10 @@ sudo chown -R www-data:www-data /var/www/html/
 
 ---
 
+### Porting dashboard fixes to Laragon Dashboard
+
+Use Nucleus as the starting point for shared dashboard fixes. Port individual changes to [Laragon Dashboard](https://github.com/LebToki/Laragon-Dashboard) and record the source commit in the port. Platform-neutral files such as `includes/project-visibility.php` can be carried over verbatim. Keep Apache hosts and vhost synchronization, systemd integration, and Linux paths in Nucleus. Test the affected dashboard action in each checkout.
+
 ## 📄 License
 
 MIT License — see [LICENSE](LICENSE) for details.
