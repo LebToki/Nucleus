@@ -237,6 +237,12 @@ SESSION_LIFETIME = 3600    // 1 hour
 
 ---
 
+### Updating a Git checkout
+
+Run `./scripts/nucleus-update.sh` as the checkout owner. It fetches the GitHub branch named in `platform.php`, so updates can include commits between releases. It preserves commits on the active branch and stops when tracked edits or conflicts require attention.
+
+A local installation can expose the same command in the dashboard's version dialog. Use an owner-run service that sends the script's JSON output through a Unix socket at `.nucleus-update/github.sock` and directs diagnostics to its service log. Give Apache access to the socket and keep the socket directory and checkout owned by the account running the service.
+
 ## 📁 Project Structure
 
 ```

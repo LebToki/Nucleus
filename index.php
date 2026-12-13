@@ -552,6 +552,34 @@ include __DIR__ . '/partials/layouts/layoutTop.php' ?>
 
 </div> <!--/ dashboard-main-body -->
 
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const button = document.getElementById('github-update-btn');
+    if (!button) return;
+
+    const status = document.getElementById('github-update-status');
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        status.textContent = 'Checking GitHub and applying changes…';
+        try {
+            const response = await fetch('api/update.php?action=github', {
+                method: 'POST',
+                headers: { 'X-CSRF-Token': window.csrfToken || '' }
+            });
+            const result = await response.json();
+            status.textContent = result.message;
+            if (result.success && result.changed) {
+                window.setTimeout(() => window.location.reload(), 1500);
+                return;
+            }
+        } catch (error) {
+            status.textContent = 'The update result is unavailable. Check the checkout before retrying.';
+        }
+        button.disabled = false;
+    });
+});
+</script>
+
 <!-- Version history: opened from the footer version badge -->
 <div class="modal fade" id="changelogModal" tabindex="-1" aria-labelledby="changelogModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
@@ -601,6 +629,13 @@ include __DIR__ . '/partials/layouts/layoutTop.php' ?>
                 
             </div>
             <div class="modal-footer">
+                <?php if (@filetype(APP_ROOT . '/.nucleus-update/github.sock') === 'socket' &&
+                    in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)): ?>
+                    <button type="button" id="github-update-btn" class="btn btn-sm btn-primary">
+                        Update from GitHub
+                    </button>
+                    <span id="github-update-status" class="small text-secondary-light" role="status"></span>
+                <?php endif; ?>
                 <a href="index.php?page=changelog" class="btn btn-sm btn-primary-100 text-primary-600">
                     <?php echo t_common('view_full_changelog'); ?>
                 </a>

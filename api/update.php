@@ -31,6 +31,45 @@ header('Content-Type: application/json');
 
 $action = $_GET['action'] ?? 'check';
 
+if ($action === 'github') {
+    $token = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' ||
+        !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true) ||
+        !verifyCSRFToken($token)) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => 'Open Nucleus on this workstation to run an update.']);
+        return;
+    }
+
+    session_write_close();
+    $socket = @stream_socket_client('unix://' . APP_ROOT . '/.nucleus-update/github.sock', $errorCode, $errorMessage, 2);
+    if ($socket === false) {
+        http_response_code(503);
+        echo json_encode(['success' => false, 'message' => 'The checkout update service is unavailable.']);
+        return;
+    }
+
+    stream_set_timeout($socket, 45);
+    $line = fgets($socket, 4096);
+    fclose($socket);
+    $status = $line === false ? null : json_decode($line, true);
+    if (!is_array($status) || !is_bool($status['success'] ?? null) || !is_string($status['message'] ?? null)) {
+        http_response_code(503);
+        echo json_encode(['success' => false, 'message' => 'The update service did not return a result. Check the checkout before retrying.']);
+        return;
+    }
+
+    echo json_encode($status);
+    return;
+}
+
+if (in_array($action, ['backup', 'download', 'install', 'rollback'], true) &&
+    (is_dir(APP_ROOT . '/.git') || is_file(APP_ROOT . '/.git'))) {
+    http_response_code(409);
+    echo json_encode(['success' => false, 'error' => 'Use the GitHub checkout updater for this installation.']);
+    return;
+}
+
 try {
     $updateManager = new UpdateManager();
     

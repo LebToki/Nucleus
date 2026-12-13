@@ -93,3 +93,6 @@ assets/images/favicon.svg
 
 # Runtime: generated backups and uploads
 uploaded/
+
+# Local checkout updater socket
+/.nucleus-update/
