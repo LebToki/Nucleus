@@ -1,68 +1,72 @@
-<?php
-// Get theme from cookie/localStorage (will be set by JavaScript)
-// Default to light if not set
-$currentTheme = $_COOKIE['theme'] ?? 'dark';
-
-// Get current language and direction for RTL support
-$currentLang = 'en';
-$textDirection = 'ltr';
-
-if (function_exists('get_current_language')) {
-    $currentLang = get_current_language();
-}
-
-if (function_exists('get_text_direction')) {
-    $textDirection = get_text_direction();
-}
-?>
-<!-- meta tags and other links -->
 <!DOCTYPE html>
-<html lang="<?php echo htmlspecialchars($currentLang); ?>" data-theme="<?php echo htmlspecialchars($currentTheme); ?>" dir="<?php echo htmlspecialchars($textDirection); ?>">
-
-<?php 
-// Use absolute path to ensure it works regardless of where it's included from
-$headPath = defined('PARTIALS_ROOT') ? PARTIALS_ROOT . '/head.php' : __DIR__ . '/../head.php';
-include $headPath;
-?>
-
-<script>
-    // Global CSRF token for AJAX requests
-    window.csrfToken = "<?php echo getCSRFToken(); ?>";
-</script>
-
-<body>
-
-    <?php 
-    if (!isset($GLOBALS['is_login_page']) || !$GLOBALS['is_login_page']) {
-        // Use absolute path to ensure it works regardless of where it's included from
-        $sidebarPath = defined('PARTIALS_ROOT') ? PARTIALS_ROOT . '/sidebar.php' : __DIR__ . '/../sidebar.php';
-        include $sidebarPath;
-    }
-    ?>
-
-    <?php 
-    // Debug banner (only if explicitly enabled via preferences - disabled by default)
-    // Check preferences first, then APP_DEBUG constant as fallback
-    $showDebugBanner = false;
-    if (function_exists('getDashboardPreferences')) {
-        $prefs = getDashboardPreferences();
-        $showDebugBanner = isset($prefs['debug_banner']) ? (bool)$prefs['debug_banner'] : false;
-    }
-    // Only check APP_DEBUG if preferences not explicitly set
-    if (!$showDebugBanner && defined('APP_DEBUG')) {
-        $showDebugBanner = APP_DEBUG;
-    }
-    // Only include if explicitly enabled (default is false)
-    if ($showDebugBanner && file_exists(__DIR__ . '/../debug_banner.php')) {
-        include __DIR__ . '/../debug_banner.php';
-    }
-    ?>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?php echo htmlspecialchars(t_common('nucleus_dashboard') ?? 'Nucleus Dashboard'); ?></title>
     
-    <main class="dashboard-main <?php echo (isset($GLOBALS['is_login_page']) && $GLOBALS['is_login_page']) ? 'ms-0 w-100' : ''; ?>">
-        <?php 
-        if (!isset($GLOBALS['is_login_page']) || !$GLOBALS['is_login_page']) {
-            // Use absolute path to ensure it works regardless of where it's included from
-            $navbarPath = defined('PARTIALS_ROOT') ? PARTIALS_ROOT . '/navbar.php' : __DIR__ . '/../navbar.php';
-            include $navbarPath;
+    <!-- Bootstrap 5.3.2 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    
+    <!-- Iconify -->
+    <script type="module" src="https://unpkg.com/@iconify/script@4.1.0/dist/iconify.min.js"></script>
+    
+    <style>
+        :root {
+            --color-bg: #1a1f36;
+            --color-bg-secondary: #222843;
+            --color-bg-gradient-start: #1a1f36;
+            --color-bg-gradient-end: #222843;
+            --color-primary: #4cc9f0;
+            --color-primary-dark: #265770;
+            --color-success: #276749;
+            --color-warning: #d97706;
+            --color-error: #dc2626;
+            --color-text: #ffffff;
+            --color-text-secondary: #a0aab5;
         }
-        ?>
+        
+        body {
+            background: var(--color-bg);
+            color: var(--color-text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        
+        .dashboard-main-body {
+            min-height: 100vh;
+        }
+        
+        .radius-12 {
+            border-radius: 12px;
+        }
+        
+        .text-secondary-light {
+            color: var(--color-text-secondary);
+        }
+        
+        .bg-gradient-start-1 {
+            background: linear-gradient(90deg, var(--color-bg-gradient-start), var(--color-bg-gradient-end));
+        }
+        
+        .hover-text-primary {
+            color: var(--color-primary);
+        }
+        
+        .hover-text-primary:hover {
+            color: var(--color-primary-dark);
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-main-body" id="dashboard">
+        
+        <!-- Header (below layoutTop.php) -->
+        <div>
+            
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
