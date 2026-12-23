@@ -1,95 +1,64 @@
 <?php
 /**
- * Router for PHP Built-in Development Server
- * This ensures static files (CSS, JS, images) are served correctly
+ * Router Module
+ * Handles incoming requests and routes them to the appropriate controller or view.
  */
 
-$requestUri = $_SERVER['REQUEST_URI'] ?? '';
-$requestPath = parse_url($requestUri, PHP_URL_PATH);
+require_once __DIR__ . '/config.php';
 
-// Handle favicon.ico requests - browsers automatically request /favicon.ico
-if ($requestPath === '/favicon.ico' || $requestPath === 'favicon.ico') {
-    $faviconPath = __DIR__ . '/assets/images/favicon/favicon.ico';
-    if (file_exists($faviconPath)) {
-        header('Content-Type: image/x-icon');
-        readfile($faviconPath);
-        return true;
-    }
-    // Fallback to root favicon if exists
-    $faviconPath = __DIR__ . '/assets/images/favicon.ico';
-    if (file_exists($faviconPath)) {
-        header('Content-Type: image/x-icon');
-        readfile($faviconPath);
-        return true;
-    }
-    // Return 204 No Content if favicon doesn't exist (prevents 404 spam)
-    http_response_code(204);
-    return true;
-}
+/**
+ * Route Registry
+ * Maps URL paths to file components.
+ */
+$routeMap = [
+    // Hub Navigation
+    'hub' => 'pages/hub.php',
+    'hub/overview' => 'pages/hub_overview.php',
+    'hub/services' => 'pages/hub_services.php',
+    'hub/analytics' => 'pages/hub_analytics.php',
 
-// Handle common CSS path variations
-// Redirect assets/styles.css to assets/css/style.css
-if ($requestPath === '/assets/styles.css' || $requestPath === 'assets/styles.css') {
-    $stylePath = __DIR__ . '/assets/css/style.css';
-    if (file_exists($stylePath)) {
-        header('Content-Type: text/css');
-        readfile($stylePath);
-        return true;
-    }
-}
-
-// Remove leading slash
-$filePath = ltrim($requestPath, '/');
-
-// If the file exists, serve it directly
-if ($filePath && file_exists(__DIR__ . '/' . $filePath) && is_file(__DIR__ . '/' . $filePath)) {
-    // Serve static files
-    $mimeTypes = [
-        'css' => 'text/css',
-        'js' => 'application/javascript',
-        'png' => 'image/png',
-        'jpg' => 'image/jpeg',
-        'jpeg' => 'image/jpeg',
-        'gif' => 'image/gif',
-        'svg' => 'image/svg+xml',
-        'ico' => 'image/x-icon',
-        'woff' => 'font/woff',
-        'woff2' => 'font/woff2',
-        'ttf' => 'font/ttf',
-        'eot' => 'application/vnd.ms-fontobject',
-        'json' => 'application/json',
-        'xml' => 'application/xml',
-        'html' => 'text/html',
-        'txt' => 'text/plain',
-    ];
+    // Service Management Actions
+    'hub/service/view' => 'pages/service_view.php',
+    'hub/service/edit' => 'pages/service_edit.php',
+    'hub/service/delete' => 'includes/service_actions.php',
     
-    $ext = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
-    $mimeType = $mimeTypes[$ext] ?? 'application/octet-stream';
-    
-    header('Content-Type: ' . $mimeType);
-    readfile(__DIR__ . '/' . $filePath);
-    return true;
-}
+    // Direct Actions
+    'hub/action/restart' => 'includes/service_actions.php',
+    'hub/action/stop' => 'includes/service_actions.php',
+    'hub/action/start' => 'includes/service_actions.php',
+    'hub/action/reload' => 'includes/service_actions.php',
+];
 
-// For PHP files and routing, let index.php handle it
-if (preg_match('/\.php$/', $filePath) || empty($filePath) || $filePath === 'index.php') {
-    // Route to index.php
-    $_SERVER['SCRIPT_NAME'] = '/index.php';
-    $_SERVER['PHP_SELF'] = '/index.php';
-    include __DIR__ . '/index.php';
-    return true;
-}
+/**
+ * Parse Request URI
+ */
+$requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$requestUri = trim($requestUri, '/');
 
-// If it's a directory request, try index.php in that directory
-if (is_dir(__DIR__ . '/' . $filePath)) {
-    if (file_exists(__DIR__ . '/' . $filePath . '/index.php')) {
-        include __DIR__ . '/' . $filePath . '/index.php';
-        return true;
+// Handle Hub with parameters (e.g., /hub/service/123)
+if (preg_match('/^hub\/service\/(\d+)$/', $requestUri, $matches)) {
+    $serviceId = $matches[1];
+    $target = $routeMap['hub/service/view'];
+    if (file_exists(__DIR__ . '/' . $target)) {
+        $_GET['service_id'] = $serviceId;
+        require __DIR__ . '/' . $target;
+        exit;
     }
 }
 
-// 404 - file not found
-http_response_code(404);
-echo "File not found: " . htmlspecialchars($requestPath);
-return false;
+// Handle standard routes
+if (array_key_exists($requestUri, $routeMap)) {
+    $target = $routeMap[$requestUri];
+    if (file_exists(__DIR__ . '/' . $target)) {
+        require __DIR__ . '/' . $target;
+        exit;
+    }
+}
 
+// 404 Not Found
+header("HTTP/1.0 404 Not Found");
+if (file_exists(__DIR__ . '/pages/404.php')) {
+    require __DIR__ . '/pages/404.php';
+} else {
+    echo "404 Not Found";
+}
